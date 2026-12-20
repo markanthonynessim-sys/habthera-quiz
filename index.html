@@ -830,19 +830,33 @@
     }
 
     // ─── Klaviyo tracking ─────────────────────────────────────
+    // Client API with the public company id (no secret), same call as
+    // keepeverythingelse.com. List SqMUQP = Habthera "Email List" (TEF Welcome
+    // flow). Also records a "Quiz Completed" event with the answers.
+    // Non-blocking: the plan never waits on Klaviyo.
+    const KLAVIYO_COMPANY_ID = 'Yv8ChV';
+    const KLAVIYO_LIST_ID    = 'SqMUQP';
+    const KLAVIYO_SOURCE     = 'Quiz';
     function trackKlaviyo(name, email) {
+      const headers = { 'Content-Type': 'application/json', 'revision': '2024-10-15' };
+      const props = { quiz_entry_page: location.pathname };
       try {
-        fetch('https://a.klaviyo.com/api/track', {
-          method:  'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            token: 'YOUR_KLAVIYO_PUBLIC_KEY',
-            event: 'Quiz Completed',
-            customer_properties: { '$email': email, '$first_name': name },
-            properties: { ...answers }
-          })
-        });
-      } catch(e) { /* non-blocking */ }
+        fetch('https://a.klaviyo.com/client/subscriptions/?company_id=' + KLAVIYO_COMPANY_ID, {
+          method: 'POST', headers,
+          body: JSON.stringify({ data: { type: 'subscription', attributes: {
+            custom_source: KLAVIYO_SOURCE,
+            profile: { data: { type: 'profile', attributes: { email: email, properties: props } } }
+          }, relationships: { list: { data: { type: 'list', id: KLAVIYO_LIST_ID } } } } })
+        }).catch(() => {});
+        fetch('https://a.klaviyo.com/client/events/?company_id=' + KLAVIYO_COMPANY_ID, {
+          method: 'POST', headers,
+          body: JSON.stringify({ data: { type: 'event', attributes: {
+            properties: { ...answers, userEmail: undefined, source: KLAVIYO_SOURCE },
+            metric: { data: { type: 'metric', attributes: { name: 'Quiz Completed' } } },
+            profile: { data: { type: 'profile', attributes: { email: email, first_name: name, properties: props } } }
+          } } })
+        }).catch(() => {});
+      } catch (e) { /* non-blocking */ }
     }
 
     // ─── Reset ────────────────────────────────────────────────
