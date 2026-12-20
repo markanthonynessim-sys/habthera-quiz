@@ -858,7 +858,7 @@
           method: 'POST', headers,
           body: JSON.stringify({ data: { type: 'subscription', attributes: {
             custom_source: KLAVIYO_SOURCE,
-            profile: { data: { type: 'profile', attributes: { email: email, first_name: name, properties: props } } }
+            profile: { data: { type: 'profile', attributes: { email: email, properties: props } } }
           }, relationships: { list: { data: { type: 'list', id: KLAVIYO_LIST_ID } } } } })
         }).catch(() => {});
         fetch('https://a.klaviyo.com/client/events/?company_id=' + KLAVIYO_COMPANY_ID, {
